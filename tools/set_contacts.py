@@ -15,7 +15,7 @@
 
 Меняете контакт — правите JSON и запускаете скрипт. Всё.
 """
-import glob, os, re, sys
+import glob, os, re, sys, urllib.parse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import site_config as cfg
@@ -44,8 +44,30 @@ def fix_text(text, c):
     n = 0
 
     # --- 1. базовый URL ---
-    text, k = re.subn(r"https://homgorn\.github\.io/[A-Za-z0-9_-]+", c["base_url"], text)
-    n += k
+    # Заменяем ВСЕ известные адреса сайта, а не только github.io.
+    # Иначе при смене домена старый syntonik.pages.dev «застревает» в трёх
+    # страницах, которые генерируются не из шаблона (index/otzyvy/kontakty).
+    base = c["base_url"].rstrip("/")
+    for old in (
+        r"https://homgorn\.github\.io/[A-Za-z0-9_-]+",
+        r"https://[A-Za-z0-9-]+\.pages\.dev",
+    ):
+        # не трогаем текущий домен — он и так правильный
+        text, k = re.subn(old, lambda _m, b=base: b, text)
+        n += k
+
+    # URL-encoded копии того же адреса в ссылках на ChatGPT/Claude и mailto.
+    # Без этого нейросети получают промпт про старый домен.
+    encoded_old = [
+        urllib.parse.quote("https://syntonik.pages.dev", safe=""),
+        "https%3A//syntonik.pages.dev",
+        "https%3A%2F%2Fsyntonik.pages.dev",
+    ]
+    enc_new = urllib.parse.quote(base, safe="")
+    for old in sorted(set(encoded_old), key=len, reverse=True):
+        if old and old != enc_new:
+            text, k = re.subn(re.escape(old), enc_new, text)
+            n += k
 
     # --- 2. префикс путей (/sntnk/assets.. -> base_path) ---
     bp = c.get("base_path", "")

@@ -1,51 +1,66 @@
 # Деплой на Cloudflare Pages
 
-Архив: `syntonik-cloudflare.zip` (49.0 МБ, 663 файлов).
-Папка: `dist/` — тот же контент без архива.
+Проект: `syntonik` (Cloudflare account e371aed2…, аккаунт homgorn).
+Источник: GitHub `homgorn/sntnk`, ветка `main`, корень репозитория.
+Рабочий адрес: **https://syntonik.r00m.ru**
+(резервный: https://syntonik.pages.dev).
 
-## Вариант 1 — через веб-интерфейс (проще всего)
+Проект создан через Cloudflare MCP 2026-11-27:
 
-1. Cloudflare Dashboard → **Workers & Pages → Create → Pages → Upload assets**.
-2. Имя проекта (например `syntonik`) → дропните содержимое папки `dist/`
-   (или распакованный zip) → **Deploy site**.
-3. Получите адрес `https://syntonik.pages.dev` — он сразу работает.
-
-## Вариант 2 — через Wrangler (из папки dist)
-
-```bash
-npm i -g wrangler
-cd dist
-wrangler pages deploy . --project-name syntonik
+```json
+{
+  "name": "syntonik",
+  "production_branch": "main",
+  "source": { "type": "github", "config": { "owner": "homgorn",
+              "repo_name": "sntnk", "production_branch": "main" } },
+  "build_config": { "build_command": "", "destination_dir": "" }
+}
 ```
 
-## Вариант 3 — свой домен
+## Как это работает
 
-1. Привяжите домен к проекту в Cloudflare Pages (Custom domains).
-2. **Важно:** перед деплоем поменяйте в `site/data/contacts.json`:
-   - `"base_url": "https://ваш-домен.ru"`
-   - `"base_path": ""`
-3. Пересоберите и заархивируйте заново:
-   ```bash
-   python tools/build_all.py
-   python tools/export_cloudflare.py
-   ```
-   (это обновит canonical/og/sitemap/llms.txt на новый адрес)
+1. Изменения в `site/` коммитятся в `homgorn/sntnk` (ветка `main`).
+2. Cloudflare автоматически клонирует репозиторий и публикует корень.
+3. Канонический адрес берётся из `site/data/contacts.json` → `base_url`.
+   Там же телефон, почта и реквизиты продавца.
 
-## Что внутри
+## Смена домена
 
-- Статический HTML: главная, отзывы, контакты, блог (30 статей 5000–7000
-  символов), 9 категорий, 130 тегов, 30 нишевых лендингов `/dlya/`,
-  10 лендингов марок `/avto/`, локальные страницы `/gde-kupit/`,
-  политика `/cookies/`, 30 региональных вариантов (городских сайтов).
-- `sitemap.xml` (278 URL), `robots.txt` (с разрешением для ИИ-краулеров),
-  `feed.xml`, `llms.txt`.
-- `.md`-копии всех страниц + меню «Markdown / ChatGPT / Claude».
-- Cookie-баннер, JSON-LD на всех страницах.
-- Никакого сервера: чистый HTML/CSS/JS, шрифты и картинки локально.
+Правка в одном месте — `site/data/contacts.json`:
+
+```json
+"base_url": "https://syntonik.r00m.ru"
+```
+
+Затем:
+
+```bash
+python tools/build_all.py   # из репозитория syntonik-build
+```
+
+`tools/set_contacts.py` заменяет domen во всех HTML, включая URL-encoded
+ссылки на ChatGPT/Claude и mailto. `tools/gen_seo.py` обновляет sitemap,
+robots, RSS и llms.txt. Порядок шагов в `build_all.py` гарантирует, что
+`set_contacts.py` выполняется **до** генерации sitemap и SEO-аудита.
 
 ## Проверка после деплоя
 
-1. Откройте `https://<домен>/sitemap.xml` — должен отдать XML.
-2. `https://<домен>/llms.txt` — список разделов и статей.
-3. Любая статья: кнопка «Markdown» → «Смотреть в Markdown» открывает `.md`.
-4. Страница контактов: телефон, почта, Telegram @ecosyntonik.
+1. `https://syntonik.r00m.ru/sitemap.xml` — XML, все URL с р00м.ру.
+2. `https://syntonik.r00m.ru/llms.txt` — список разделов и 30 городов.
+3. `https://syntonik.r00m.ru/gde-kupit/samara/` — адреса ПВЗ и карты OSM.
+4. Любая страница → кнопка Markdown → открывается `.md`.
+5. `https://syntonik.r00m.ru/kontakty/` — телефон, почта, Telegram.
+
+## Локальный просмотр
+
+```bash
+python -m http.server 8899 --directory site
+# http://localhost:8899/gde-kupit/samara/
+```
+
+## Важно
+
+- Ничего не удаляйте без двойного подтверждения владельца.
+- Адреса ПВЗ меняются; точный пункт подтверждается при оформлении заказа.
+- Продавец — ИП Трухачев Андрей Витальевич, ИНН 590600754890,
+  ОГРНИП 324665800218013.

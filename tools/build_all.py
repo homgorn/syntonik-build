@@ -24,8 +24,14 @@ STEPS = [
     ("Проверка страниц пунктов выдачи", "check_pickup_pages.py"),
     ("Cookie-баннер и политика", "cookie_banner.py"),
     ("Markdown-копии и нейро-ссылки", "inject_ai.py"),
-    ("Sitemap, robots, RSS, llms.txt", "gen_seo.py"),
+    ("Answer-First блоки для RAG/нейросетей", "inject_answer.py"),
+    ("Проверка Answer-First блоков", "check_answer.py"),
+    ("Проверка NAP-консистентности", "check_nap.py"),
+    # ВАЖНО: контакты (канонический домен) должны примениться ДО генерации
+    # sitemap/llms.txt и SEO-проверки — иначе canonical остаётся на старом
+    # домене и аудит показывает мёртвые ссылки.
     ("Контакты из site/data/contacts.json", "set_contacts.py"),
+    ("Sitemap, robots, RSS, llms.txt", "gen_seo.py"),
     ("Проверка внутренних ссылок", "check_links.py"),
     ("SEO-аудит и отчёт", "seo_check.py"),
 ]
